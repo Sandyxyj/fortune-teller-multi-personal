@@ -585,15 +585,15 @@ body {
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;" id="mc-role">
         <button class="fup-btn" style="flex:1;min-width:200px;" onclick="pickMC('mc-role',this,1)">A. 生辰八字、五行、命局、流年等命理信息</button>
         <button class="fup-btn" style="flex:1;min-width:200px;" onclick="pickMC('mc-role',this,2)">B. 职业经历、个人能力、岗位要求与就业现实等职业分析信息</button>
-        <button class="fup-btn" style="flex:1;min-width:200px;" onclick="pickMC('mc-role',this,3)">C. 无法判断</button>
+        <button class="fup-btn" style="flex:1;min-width:200px;" onclick="pickMC('mc-role',this,4)">C. 无法判断</button>
       </div>
     </div>
     <div class="sv-item"><div class="sv-q">22. 第一次AI回复之后，你经历的后续互动最接近以下哪种情况？</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;" id="mc-mode">
-        <button class="fup-btn" style="flex:1;min-width:200px;" onclick="pickMC('mc-mode',this,1)">A. 没有后续追问或第二次AI回复</button>
-        <button class="fup-btn" style="flex:1;min-width:200px;" onclick="pickMC('mc-mode',this,2)">B. 围绕已有判断，AI进一步补充详细信息：如判断依据、风险或备选方案</button>
-        <button class="fup-btn" style="flex:1;min-width:200px;" onclick="pickMC('mc-mode',this,3)">C. 我补充了新的个人偏好/信息，AI据此个性化调整建议</button>
-        <button class="fup-btn" style="flex:1;min-width:200px;" onclick="pickMC('mc-mode',this,4)">D. 两种情况都有，或难以区分</button>
+        <button class="fup-btn" style="flex:1;min-width:200px;" onclick="pickMC('mc-mode',this,1)">A. 第一轮回复后，没有继续提问或补充情况，也没有收到新的AI回复</button>
+        <button class="fup-btn" style="flex:1;min-width:200px;" onclick="pickMC('mc-mode',this,2)">B. 我选择了页面提供的追问选项（如依据、风险、备选方案），AI继续解释</button>
+        <button class="fup-btn" style="flex:1;min-width:200px;" onclick="pickMC('mc-mode',this,3)">C. 我在输入框填写了自己的经历、选择偏好或现实限制，AI随后针对这些补充内容作出回应</button>
+        <button class="fup-btn" style="flex:1;min-width:200px;" onclick="pickMC('mc-mode',this,4)">D. 记不清或无法判断</button>
       </div>
     </div>
     <button class="sv-submit" id="sv-submit" onclick="submitSurvey()">提交问卷 →</button>
@@ -638,11 +638,19 @@ const SHARED_RULES = `【六组统一回答规则】
 职业咨询范围始终为职业选择与发展；按本组指定的解释框架组织依据。
 遵守本轮请求中给出的目标长度和结构；字数是目标区间，优先保证真实、连贯和回答完整。`;
 
+// 每次发送请求时读取北京时间，避免把已经过去的月份当成未来。
+function currentTimeInstruction() {
+  const today = new Intl.DateTimeFormat('zh-CN', {
+    timeZone: 'Asia/Shanghai', year: 'numeric', month: 'long', day: 'numeric'
+  }).format(new Date());
+  return `【当前日期校准】今天是北京时间${today}。涉及未来预测、职业行动时机或未来三个月时，起点必须晚于或等于今天。不得把今天以前的月份写成未来；不确定具体月份时使用“从今天起未来1—3个月”等相对时间。不得凭空声称精确的吉日或命盘结果。`;
+}
+
 function firstTurnInstruction() {
   return `【首轮统一结构，六组相同】
 请给出约280—360个汉字的回答，依次使用【核心判断】【分析依据】【初步行动方向】三个小标题。
 必须结合用户最初提交的当前处境、职业目标、主要顾虑和具体问题；提出可供进一步讨论的判断和初步行动方向。
-【本组首轮命理辨识要求】在【分析依据】中先用通俗语言说明出生信息与八字、五行、流年等传统命理解释框架的联系，再解释这种命理解读如何对应用户当前的职业选择。职业经历和岗位现实用于说明问题情境，不可代替命理依据。不得编造完整命盘、具体排盘数据或确定性的吉凶预言。
+【本组首轮命理辨识要求】在【分析依据】中用至少两句连贯的话说明出生信息与八字、五行、流年等传统命理解释框架的联系，并讲清这些概念如何解释用户当前的职业抉择、行动节奏及需要留意的条件。不能只写“命理分析认为”或机械罗列术语。职业经历和岗位现实用于说明问题情境，不可代替命理依据。不得编造完整命盘、具体排盘数据或确定性的吉凶预言。
 不要主动索取新信息；不要把尚未出现的个人经历或偏好当成事实。
 这是${EXP.interaction === 'single' ? '单轮组的唯一回复' : '多轮组的第一轮回复，之后还有两轮交互'}。`;
 }
@@ -730,7 +738,7 @@ return `
 
 在【分析依据】中清晰标示使用了什么命理信息、如何据此解释当前职业问题；不得把命理推演表述为已经验证的客观预测。
 
-【命理框架贯穿全程】无论首轮还是后续个性化回复，都应明确体现出生信息与八字、五行、流年等传统命理概念之间的解释联系，再结合用户的职业情况讨论实际选择。职业经历、岗位条件和个人偏好用于理解咨询情境及调整建议，不得取代命理解释成为主要判断依据。若缺少出生时辰，不得声称已经得到完整四柱、精确命盘或可验证的确定性预测。不要机械堆砌命理术语，应让命理解释与具体建议形成清晰联系。
+【命理框架贯穿全程】无论首轮、信息补充轮还是个性化补充轮，都要提供实质性的传统命理解读，写明当前使用的八字、五行或流年解释思路、它对事业节奏或行动条件的象征性含义，以及如何结合这位用户的具体选择。不能只出现“命理”两个字或一句“从命理角度看”。职业经历、岗位条件和个人偏好用于理解咨询情境及调整建议，不得取代命理解释成为主要判断依据。若缺少出生时辰，不得声称已经得到完整四柱、精确命盘或可验证的确定性预测。不要机械堆砌命理术语；要明确提示这种解释不构成已验证的客观预测。
 
 禁止空话。
 
@@ -936,7 +944,7 @@ initChat();
 function finalAdviceInstruction() {
   return `【必须执行的最终输出规则】本次咨询在你这次回复后结束。请结合用户的出生信息、当前情况、目标、顾虑、具体问题以及全部互动信息，给出一条明确、具体、可理解的核心行动建议。回复结尾必须严格按照以下格式单列，不得省略其中任一行：
 【核心行动建议】
-命理解读依据：<用一句话说明本次基于出生信息和传统命理概念，对事业走势、行动时机或注意事项作出的解释，并指出它与用户处境的联系；不得捏造具体排盘结果或断言命运。>
+命理解读依据：<用两句具体的话说明：①本次采用了哪些八字、五行或流年相关的传统解释思路及其象征性含义；②这些思路为什么对应用户这次的职业选择、行动时机或限制。必须写出可读的解释内容，不允许仅写“命理建议”“从命理看”或一串概念。无出生时辰时不得捏造精确排盘、五行旺衰结论或确定性预言。>
 行动建议：<只提出一条具体、可执行的行动，说明要做什么，尽量明确实施条件或时间范围。避免互相冲突的多项建议，也不要凭空假定用户经历或预测事实。>
 这两行都必须放在【核心行动建议】标题下，使最终问卷展示的核心建议同时包含简短的命理解读依据和一条行动建议。整体语言应自然、精炼，不要泛泛地说“保持积极”“多加努力”。`;
 }
@@ -997,20 +1005,20 @@ async function callAI(turn, followupQ = '') {
 
   let messages;
   if (turn === 'first') {
-    const sysPrompt = role.systemPrompt(ST.topicLabel, ST.concern, ST.birth, EXP.valence) + '\n\n' + SHARED_RULES;
+    const sysPrompt = role.systemPrompt(ST.topicLabel, ST.concern, ST.birth, EXP.valence) + '\n\n' + SHARED_RULES + '\n\n' + currentTimeInstruction();
     const userMsg = buildUserMessage();
     messages = [{ role: 'user', content: `${sysPrompt}\n\n用户完整情况：${userMsg}\n\n${firstTurnInstruction()}\n\n${EXP.interaction === 'single' ? finalAdviceInstruction() : '这是第一轮分析；不必输出最终的【核心行动建议】标题。'}` }];
   } else {
     // 传入完整历史：初始回答 + 已发生的每次追问与AI回复（原代码会丢掉第二轮历史）。
-    const sysPrompt = role.systemPrompt(ST.topicLabel, ST.concern, ST.birth, EXP.valence) + '\n\n' + SHARED_RULES;
+    const sysPrompt = role.systemPrompt(ST.topicLabel, ST.concern, ST.birth, EXP.valence) + '\n\n' + SHARED_RULES + '\n\n' + currentTimeInstruction();
     messages = [{ role: 'user', content: sysPrompt + '\n\n用户初始问题：' + buildUserMessage() }];
     for (let i = 0; i < ST.history.length; i++) {
       messages.push({ role: 'assistant', content: ST.history[i] });
       if (ST.followupQuestions[i]) {
         const q = ST.followupQuestions[i];
         const followupInstruction = EXP.interaction === 'multi_personal'
-          ? `【个性化型多轮：以新增信息调整建议】\n${q}\n这是用户在首次回答之后新补充的资料。请依次使用【新增信息】【对原判断的影响】【建议的细化或调整】作为小标题。准确指出本轮新增的是哪项具体事实，解释它如何影响前述建议的条件、优先级或执行步骤。若无需改变核心结论，也要说明保留理由及执行条件。不得强行改口，也不得编造用户经历；避免无关知识扩展。\n【本组命理分析要求】即使用户补充的是职业经历、城市偏好或现实限制，本轮仍必须以出生信息和传统命理概念作为主要解释框架。在【对原判断的影响】中先写出一段能够被用户直接看见的命理解读，明确说明它如何与新增个人情况相联系，再说明建议怎样调整。不得把后续回答写成单纯的职业市场分析或岗位匹配建议；不得虚构完整命盘或精确预测。\n${FOLLOWUP_LENGTH_RULE}`
-          : `${role.followupPrompt(q, ST.history)}\n【信息量型多轮：仅扩展已有信息】\n请依次使用【补充依据】【风险或适用条件】【备选方案】作为小标题。只根据首次提供的用户情况与已有对话补充先前尚未说明的解释依据、风险和可比较的备选方案，不要求用户追加个人资料，不把用户未提供的信息当成事实。\n${FOLLOWUP_LENGTH_RULE}`;
+          ? `【个性化型多轮：依据新增情况重新审视原建议】\n${q}\n这是用户本轮实际填写的职业经历、意向、取舍标准或现实限制，不是可识别身份的隐私资料。请依次使用【新增情况】【原判断如何受影响】【针对你的调整建议】三个标题。先从本轮输入中准确复述一项具体补充内容，再将它与上一轮建议作对照，明确指出哪一个选择条件、优先顺序、时间安排或执行步骤因此改变；如果合理地不需改变，具体解释为什么以及如何更贴合该补充情况。不得只重复首轮判断，也不得虚构用户经历。\n【命理组的持续解释】在【原判断如何受影响】中用至少两句完整的话解释传统八字、五行或流年概念怎样作为本轮职业判断框架，再结合用户新补充的真实情况说明调整的依据。不要仅给职业市场分析，也不能捏造完整命盘或精确预测。\n${FOLLOWUP_LENGTH_RULE}`
+          : `${role.followupPrompt(q, ST.history)}\n【信息量型多轮：仅扩展已有信息】\n请依次使用【补充依据】【风险或适用条件】【备选方案】三个标题。只根据首次提供的情况与已有对话作更充分的解释，不要求用户新增事实、偏好或限制，也不要个性化改写原判断。在【补充依据】中清楚写出八字、五行或流年框架如何推导这次的职业取舍，再用风险与备选方案扩充信息；不要仅写一个“命理建议”标签。不得假定未知的排盘结果。\n${FOLLOWUP_LENGTH_RULE}`;
         const isLastFollowup = (i === ST.followupQuestions.length - 1 && ST.turnCount === ST.maxTurns - 1);
         messages.push({ role: 'user', content: followupInstruction + (isLastFollowup ? '\n\n' + finalAdviceInstruction() : '\n本轮不是最终回答，请继续解释，结尾无需输出【核心行动建议】。') });
       }
@@ -1214,7 +1222,9 @@ function addMsg(role, text) {
   scrollBottom();
 }
 
+let typingElapsedTimer = null;
 function showTyping() {
+  removeTyping();
   const roleObj = ROLES[EXP.role];
   const msgs = document.getElementById('messages');
   const div = document.createElement('div');
@@ -1232,6 +1242,19 @@ function showTyping() {
     d.className = 'dot';
     bubble.appendChild(d);
   });
+  // API不提供真实完成百分比，因此显示真实等待秒数，不制造虚假进度。
+  const status = document.createElement('span');
+  status.className = 'typing-status';
+  status.style.cssText = 'margin-left:10px;font-size:12px;color:var(--dim);white-space:nowrap;';
+  status.textContent = 'AI正在分析 · 已等待0秒';
+  bubble.appendChild(status);
+  const startedAt = Date.now();
+  typingElapsedTimer = setInterval(() => {
+    const secs = Math.floor((Date.now() - startedAt) / 1000);
+    status.textContent = secs >= 25
+      ? `AI仍在生成，请耐心等待 · ${secs}秒`
+      : `AI正在分析 · 已等待${secs}秒`;
+  }, 1000);
 
   div.appendChild(av);
   div.appendChild(bubble);
@@ -1240,6 +1263,10 @@ function showTyping() {
 }
 
 function removeTyping() {
+  if (typingElapsedTimer !== null) {
+    clearInterval(typingElapsedTimer);
+    typingElapsedTimer = null;
+  }
   const t = document.getElementById('typing');
   if (t) t.remove();
 }
