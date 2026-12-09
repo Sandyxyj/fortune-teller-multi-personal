@@ -605,7 +605,12 @@ body {
   <div class="ty-icon">🙏</div>
   <div class="ty-h">感谢您的参与</div>
   <div class="ty-p">您的回答已提交。<br><br>
-    <strong>实验告知：</strong>本次对话由大语言模型根据预设的分析方式生成，
+    <div style="width:100%;max-width:340px;background:#fff;border:1.5px solid var(--border);border-radius:14px;padding:20px 16px;">
+    <div style="font-size:13px;color:var(--dim);">您的实验完成验证码</div>
+    <div id="completion-code" style="font-size:32px;font-weight:700;letter-spacing:4px;margin:12px 0;user-select:all;font-variant-numeric:tabular-nums;"></div>
+    <div style="font-size:13px;line-height:1.8;">请截图保存本页面，并将验证码发送给研究人员，作为完成实验的凭证。</div>
+  </div>
+  <div class="ty-p"><strong>实验告知：</strong>本次对话由大语言模型根据预设的分析方式生成，
     旨在研究不同类型AI建议对用户决策的影响。您的数据将匿名用于学术分析，
     不会与任何个人信息关联。如有疑问，请联系研究者。</div>
 </div>
@@ -1403,7 +1408,18 @@ followup_questions: ST.followupQuestions,
   }
 
   document.getElementById('chat').style.display = 'none';
+const codeEl = document.getElementById('completion-code');
 
+if (!codeEl.textContent) {
+  const random = new Uint32Array(1);
+  do {
+    crypto.getRandomValues(random);
+  } while (random[0] >= 4230000000);
+
+  codeEl.textContent = String(
+    10000000 + random[0] % 90000000
+  );
+}
   const ty = document.getElementById('thankyou');
   ty.style.display = 'flex';
 }
